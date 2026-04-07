@@ -1,3 +1,6 @@
+use bity_ic_storage_canister_api::updates::batch_finalize_upload;
+use bity_ic_storage_canister_api::updates::batch_init_upload;
+use bity_ic_storage_canister_api::updates::batch_store_chunks;
 use bity_ic_storage_canister_api::cancel_upload;
 use bity_ic_storage_canister_api::finalize_upload;
 use bity_ic_storage_canister_api::get_storage_size::{
@@ -79,5 +82,47 @@ pub async fn cancel_upload(
 
     response
         .candid::<cancel_upload::Response>()
+        .map_err(|e| format!("Failed to decode response: {:?}", e))
+}
+
+pub async fn batch_init_upload(
+    canister_id: candid::Principal,
+    args: batch_init_upload::Args,
+) -> Result<batch_init_upload::Response, String> {
+    let response = ic_cdk::call::Call::unbounded_wait(canister_id, "batch_init_upload")
+        .with_arg(args)
+        .await
+        .map_err(|e| format!("Call failed: {:?}", e))?;
+
+    response
+        .candid::<batch_init_upload::Response>()
+        .map_err(|e| format!("Failed to decode response: {:?}", e))
+}
+
+pub async fn batch_store_chunks(
+    canister_id: candid::Principal,
+    args: batch_store_chunks::Args,
+) -> Result<batch_store_chunks::Response, String> {
+    let response = ic_cdk::call::Call::unbounded_wait(canister_id, "batch_store_chunks")
+        .with_arg(args)
+        .await
+        .map_err(|e| format!("Call failed: {:?}", e))?;
+
+    response
+        .candid::<batch_store_chunks::Response>()
+        .map_err(|e| format!("Failed to decode response: {:?}", e))
+}
+
+pub async fn batch_finalize_upload(
+    canister_id: candid::Principal,
+    args: batch_finalize_upload::Args,
+) -> Result<batch_finalize_upload::Response, String> {
+    let response = ic_cdk::call::Call::unbounded_wait(canister_id, "batch_finalize_upload")
+        .with_arg(args)
+        .await
+        .map_err(|e| format!("Call failed: {:?}", e))?;
+
+    response
+        .candid::<batch_finalize_upload::Response>()
         .map_err(|e| format!("Failed to decode response: {:?}", e))
 }

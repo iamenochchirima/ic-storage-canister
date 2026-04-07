@@ -1,6 +1,9 @@
 use crate::types::storage;
 use bity_ic_canister_state_macros::canister_state;
-use bity_ic_storage_canister_api::{cancel_upload, finalize_upload, init_upload, store_chunk};
+use bity_ic_storage_canister_api::{
+    batch_finalize_upload, batch_init_upload, batch_store_chunks, cancel_upload, finalize_upload,
+    init_upload, store_chunk,
+};
 use bity_ic_types::BuildVersion;
 use bity_ic_types::{Cycles, TimestampMillis};
 use bity_ic_utils::env::{CanisterEnv, Environment};
@@ -85,6 +88,27 @@ impl Data {
         media_hash_id: String,
     ) -> Result<cancel_upload::CancelUploadResp, cancel_upload::CancelUploadError> {
         self.storage.cancel_upload(media_hash_id)
+    }
+
+    pub fn batch_init_upload(
+        &mut self,
+        data: batch_init_upload::Args,
+    ) -> batch_init_upload::Response {
+        self.storage.batch_init_upload(data)
+    }
+
+    pub fn batch_store_chunks(
+        &mut self,
+        data: batch_store_chunks::Args,
+    ) -> batch_store_chunks::Response {
+        self.storage.batch_store_chunks(data)
+    }
+
+    pub fn batch_finalize_upload(
+        &mut self,
+        data: batch_finalize_upload::Args,
+    ) -> batch_finalize_upload::Response {
+        self.storage.batch_finalize_upload(data)
     }
 }
 

@@ -1,5 +1,8 @@
 use bity_ic_storage_canister_api::types::storage::UploadState;
-use bity_ic_storage_canister_api::{cancel_upload, finalize_upload, init_upload, store_chunk};
+use bity_ic_storage_canister_api::{
+    batch_finalize_upload, batch_init_upload, batch_store_chunks, cancel_upload, finalize_upload,
+    init_upload, store_chunk,
+};
 use ic_asset_certification::Asset;
 // use icrc_ledger_types::icrc::generic_value::ICRC3Value as Value;
 use super::http::{certify_asset, uncertify_asset};
@@ -406,5 +409,41 @@ impl StorageData {
         } else {
             max_heap_size - used_space
         }
+    }
+
+    pub fn batch_init_upload(&mut self, data: batch_init_upload::Args) -> batch_init_upload::Response {
+        let results = data
+            .files
+            .into_iter()
+            .map(|file| self.init_upload(file).map(|_| ()))
+            .collect();
+
+        batch_init_upload::BatchInitUploadResp { results }
+    }
+
+    pub fn batch_store_chunks(
+        &mut self,
+        data: batch_store_chunks::Args,
+    ) -> batch_store_chunks::Response {
+        let results = data
+            .chunks
+            .into_iter()
+            .map(|chunk| self.store_chunk(chunk).map(|_| ()))
+            .collect();
+
+        batch_store_chunks::BatchStoreChunksResp { results }
+    }
+
+    pub fn batch_finalize_upload(
+        &mut self,
+        data: batch_finalize_upload::Args,
+    ) -> batch_finalize_upload::Response {
+        let results = data
+            .files
+            .into_iter()
+            .map(|file| self.finalize_upload(file).map(|resp| resp.url))
+            .collect();
+
+        batch_finalize_upload::BatchFinalizeUploadResp { results }
     }
 }
