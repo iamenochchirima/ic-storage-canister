@@ -1,5 +1,8 @@
 use crate::guards::caller_is_governance_principal;
 use crate::state::mutate_state;
+pub use bity_ic_storage_canister_api::batch_finalize_upload;
+pub use bity_ic_storage_canister_api::batch_init_upload;
+pub use bity_ic_storage_canister_api::batch_store_chunks;
 pub use bity_ic_storage_canister_api::cancel_upload;
 pub use bity_ic_storage_canister_api::finalize_upload;
 pub use bity_ic_storage_canister_api::init_upload;
@@ -36,4 +39,21 @@ pub fn cancel_upload(data: cancel_upload::Args) -> cancel_upload::Response {
         Ok(_) => Ok(cancel_upload::CancelUploadResp {}),
         Err(e) => Err(e),
     }
+}
+
+#[update(guard = "caller_is_governance_principal")]
+pub fn batch_init_upload(data: batch_init_upload::Args) -> batch_init_upload::Response {
+    mutate_state(|state| state.data.batch_init_upload(data))
+}
+
+#[update(guard = "caller_is_governance_principal")]
+pub fn batch_store_chunks(data: batch_store_chunks::Args) -> batch_store_chunks::Response {
+    mutate_state(|state| state.data.batch_store_chunks(data))
+}
+
+#[update(guard = "caller_is_governance_principal")]
+pub fn batch_finalize_upload(
+    data: batch_finalize_upload::Args,
+) -> batch_finalize_upload::Response {
+    mutate_state(|state| state.data.batch_finalize_upload(data))
 }

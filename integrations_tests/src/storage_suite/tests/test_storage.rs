@@ -1,6 +1,12 @@
-use crate::client::storage::{cancel_upload, finalize_upload, init_upload, store_chunk};
+use crate::client::storage::{
+    batch_finalize_upload, batch_init_upload, batch_store_chunks, cancel_upload, finalize_upload,
+    init_upload, store_chunk,
+};
 use candid::Nat;
 
+use bity_ic_storage_canister_api::batch_finalize_upload;
+use bity_ic_storage_canister_api::batch_init_upload;
+use bity_ic_storage_canister_api::batch_store_chunks;
 use bity_ic_storage_canister_api::cancel_upload;
 use bity_ic_storage_canister_api::finalize_upload;
 use bity_ic_storage_canister_api::init_upload;
@@ -10,7 +16,7 @@ use icrc_ledger_types::icrc::generic_value::ICRC3Value as Icrc3Value;
 use sha2::{Digest, Sha256};
 
 use crate::storage_suite::setup::setup::TestEnv;
-use crate::utils::{setup_http_client, upload_file};
+use crate::utils::{batch_upload_files, load_file_for_upload, setup_http_client, upload_file};
 use crate::{storage_suite::setup::default_test_setup, utils::tick_n_blocks};
 use bytes::Bytes;
 use http::Request;
@@ -123,6 +129,59 @@ fn test_storage_simple() {
     } else {
         panic!("No location header found in redirection response");
     }
+}
+
+#[test]
+fn test_batch_upload_files() {
+    let mut test_env: TestEnv = default_test_setup();
+
+    let TestEnv {
+        ref mut pic,
+        storage_canister_id,
+        controller,
+        ..
+    } = test_env;
+
+    let files = vec![
+        (
+            "./src/storage_suite/assets/logo2.min-3f9527e7.svg",
+            "/batch-test-1.svg",
+        ),
+        (
+            "./src/storage_suite/assets/logo2.min-3f9527e7.svg",
+            "/batch-test-2.svg",
+        ),
+    ];
+
+    let buffers = batch_upload_files(pic, controller, storage_canister_id, &files)
+        .expect("Batch upload should succeed");
+
+    assert_eq!(buffers.len(), files.len());
+
+    let init_again = batch_init_upload(
+        pic,
+        controller,
+        storage_canister_id,
+        &(batch_init_upload::Args {
+            files: vec![
+                init_upload::Args {
+                    file_path: "/batch-test-1.svg".to_string(),
+                    file_hash: "dummy".to_string(),
+                    file_size: 1,
+                    chunk_size: None,
+                },
+                init_upload::Args {
+                    file_path: "/batch-test-2.svg".to_string(),
+                    file_hash: "dummy".to_string(),
+                    file_size: 1,
+                    chunk_size: None,
+                },
+            ],
+        }),
+    );
+
+    assert_eq!(init_again.results.len(), 2);
+    assert!(init_again.results.iter().all(|result| result.is_err()));
 }
 
 #[test]

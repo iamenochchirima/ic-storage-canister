@@ -1,0 +1,56 @@
+type Args = record { file_path : text };
+type Args_1 = record { files : vec Args };
+type Args_2 = record {
+  file_hash : text;
+  file_path : text;
+  file_size : nat64;
+  chunk_size : opt nat64;
+};
+type Args_3 = record { files : vec Args_2 };
+type Args_4 = record { chunk_id : nat; file_path : text; chunk_data : blob };
+type Args_5 = record { chunks : vec Args_4 };
+type Args_6 = record { file_path : text };
+type BatchFinalizeUploadResp = record { results : vec Result };
+type BatchInitUploadResp = record { results : vec Result_1 };
+type BatchStoreChunksResp = record { results : vec Result_2 };
+type CancelUploadError = variant { UploadNotInitialized };
+type FinalizeUploadError = variant {
+  IncompleteUpload;
+  FileSizeMismatch;
+  FileHashMismatch;
+  UploadNotStarted;
+  UploadAlreadyFinalized;
+};
+type FinalizeUploadResp = record { url : text };
+type InitUploadError = variant {
+  NotEnoughStorage;
+  FileAlreadyExists;
+  InvalidChunkSize;
+};
+type Result = variant { Ok : text; Err : FinalizeUploadError };
+type Result_1 = variant { Ok; Err : InitUploadError };
+type Result_2 = variant { Ok; Err : StoreChunkError };
+type Result_3 = variant { Ok : record {}; Err : CancelUploadError };
+type Result_4 = variant { Ok : FinalizeUploadResp; Err : FinalizeUploadError };
+type Result_5 = variant { Ok : record {}; Err : InitUploadError };
+type Result_6 = variant { Ok : record {}; Err : StoreChunkError };
+type StoreChunkError = variant {
+  InvalidFileHash;
+  InvalidFilePath;
+  InvalidFileSize;
+  InvalidChunkId;
+  UploadNotInitialized;
+  InvalidChunkData;
+  InvalidFileFormat;
+  UploadAlreadyFinalized;
+};
+service : (null) -> {
+  batch_finalize_upload : (Args_1) -> (BatchFinalizeUploadResp);
+  batch_init_upload : (Args_3) -> (BatchInitUploadResp);
+  batch_store_chunks : (Args_5) -> (BatchStoreChunksResp);
+  cancel_upload : (Args_6) -> (Result_3);
+  finalize_upload : (Args_6) -> (Result_4);
+  get_storage_size : (null) -> (nat) query;
+  init_upload : (Args_2) -> (Result_5);
+  store_chunk : (Args_4) -> (Result_6);
+}
