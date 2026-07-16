@@ -8,4 +8,5 @@ pub struct InitArgs {
     pub version: BuildVersion,
     pub commit_hash: String,
     pub authorized_principals: Vec<Principal>,
+    pub is_prod: Option<bool>,
 }

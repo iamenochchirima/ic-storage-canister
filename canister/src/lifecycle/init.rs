@@ -23,7 +23,11 @@ fn init(args: Args) {
                 500 * 1024 * 1024 * 1024 // 500gb
             };
 
-            let mut data = Data::new(init_args.authorized_principals, max_storage_size_wasm32);
+            let mut data = Data::new(
+                init_args.authorized_principals,
+                max_storage_size_wasm32,
+                init_args.is_prod.unwrap_or(true),
+            );
 
             if env.is_test_mode() {
                 data.authorized_principals.push(env.caller());

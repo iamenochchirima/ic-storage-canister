@@ -48,15 +48,22 @@ pub struct Data {
     pub authorized_principals: Vec<Principal>,
     pub storage: storage::StorageData,
     pub http_cache: HttpCache,
+    #[serde(default)]
+    pub is_prod: bool,
 }
 
 impl Data {
     #[allow(clippy::too_many_arguments)]
-    pub fn new(authorized_principals: Vec<Principal>, max_storage_size_wasm32: u128) -> Self {
+    pub fn new(
+        authorized_principals: Vec<Principal>,
+        max_storage_size_wasm32: u128,
+        is_prod: bool,
+    ) -> Self {
         Self {
             authorized_principals: authorized_principals.into_iter().collect(),
-            storage: storage::StorageData::new(max_storage_size_wasm32),
+            storage: storage::StorageData::new(max_storage_size_wasm32, is_prod),
             http_cache: HttpCache::default(),
+            is_prod,
         }
     }
 }

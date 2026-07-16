@@ -57,11 +57,13 @@ async fn http_request_update(req: HttpUpdateRequest<'static>) -> HttpUpdateRespo
                 mutate_state(|state| state.data.storage.cache_miss(&state.env, path.clone()));
             match cache_miss_ret {
                 Ok(_) => {
-                    let redirection_url = format!(
-                        "https://{}.raw.icp0.io{}",
-                        ic_cdk::api::canister_self().to_string(),
-                        path.clone()
-                    );
+                    let is_prod = read_state(|state| state.data.is_prod);
+                    let canister_id = ic_cdk::api::canister_self();
+                    let redirection_url = if is_prod {
+                        format!("https://{canister_id}.raw.icp0.io{path}")
+                    } else {
+                        format!("http://{canister_id}.localhost:4943{path}")
+                    };
 
                     let response =
                         HttpResponse::temporary_redirect(redirection_url, req.headers().to_vec())

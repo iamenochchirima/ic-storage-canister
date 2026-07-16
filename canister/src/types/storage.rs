@@ -10,6 +10,7 @@ use crate::memory::get_data_storage_memory;
 use crate::memory::VM;
 use crate::utils::trace;
 use bity_ic_utils::env::CanisterEnv;
+use candid::Principal;
 use hex;
 use ic_cdk::stable::{stable_size, WASM_PAGE_SIZE_IN_BYTES};
 use ic_cdk::trap;
@@ -18,7 +19,15 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
-const DEFAULT_CHUNK_SIZE: u64 = 1 * 1024 * 1024;
+const DEFAULT_CHUNK_SIZE: u64 = 1_850_000;
+
+fn build_asset_url(canister_id: Principal, path: &str, is_prod: bool) -> String {
+    if is_prod {
+        format!("https://{canister_id}.raw.icp0.io/{path}")
+    } else {
+        format!("http://{canister_id}.localhost:4943/{path}")
+    }
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct InternalRawStorageMetadata {
@@ -38,6 +47,12 @@ pub struct StorageData {
     storage_raw_internal_metadata: HashMap<String, InternalRawStorageMetadata>,
     certified_assets: Vec<String>,
     max_storage_size_wasm32: u128,
+    #[serde(default = "default_is_prod")]
+    is_prod: bool,
+}
+
+fn default_is_prod() -> bool {
+    true
 }
 
 fn init_storage_raw() -> StableBTreeMap<String, Vec<u8>, VM> {
@@ -46,12 +61,13 @@ fn init_storage_raw() -> StableBTreeMap<String, Vec<u8>, VM> {
 }
 
 impl StorageData {
-    pub fn new(max_storage_size_wasm32: u128) -> Self {
+    pub fn new(max_storage_size_wasm32: u128, is_prod: bool) -> Self {
         Self {
             storage_raw: init_storage_raw(),
             storage_raw_internal_metadata: HashMap::new(),
             certified_assets: Vec::new(),
             max_storage_size_wasm32: max_storage_size_wasm32,
+            is_prod,
         }
     }
     pub fn get_storage_size_bytes(&self) -> u128 {
@@ -224,15 +240,15 @@ impl StorageData {
             .insert(path.clone(), metadata.clone());
         self.storage_raw.insert(path.clone(), file_data.clone());
 
-        // certify_asset(vec![Asset::new(metadata.file_path, file_data)]);
+        certify_asset(vec![Asset::new(metadata.file_path.clone(), file_data.clone())]);
 
         trace(&format!("finalize_upload - file_path: {:?}", path));
 
         Ok(finalize_upload::FinalizeUploadResp {
-            url: format!(
-                "https://{}.raw.icp0.io/{}",
-                ic_cdk::api::canister_self().to_string(),
-                path.clone()
+            url: build_asset_url(
+                ic_cdk::api::canister_self(),
+                &path,
+                self.is_prod,
             ),
         })
     }
